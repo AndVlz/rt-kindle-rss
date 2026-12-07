@@ -2,14 +2,16 @@ import json
 import tempfile
 import time
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email.utils import format_datetime
 from pathlib import Path
 from unittest.mock import patch
 
 import feedparser
+import requests
+from types import SimpleNamespace
 
-from extractores import cuerpo_especifico, normalizar_fuente
+from extractores import cuerpo_especifico, normalizar_fuente, descubrir, temas
 from hub_rss import extract_page, generate, parse_source, update_source
 
 DOCUMENTS = [
@@ -28,10 +30,6 @@ def settings(sid='medio'):
 
 
 class ExtractorCompatibilityTests(unittest.TestCase):
-    def test_original_extractor_and_general_dispatcher_are_equal(self):
-        from actualizar_rss import extraer_articulo
-        for html in DOCUMENTS:
-            self.assertEqual(extract_page(html.encode(), URL)['content'], extraer_articulo(html, URL))
 
     def test_full_paragraphs_and_unwrapped_text_are_preserved(self):
         first = cuerpo_especifico(DOCUMENTS[0], URL)
@@ -95,6 +93,66 @@ class ExtractorCompatibilityTests(unittest.TestCase):
             self.assertTrue((root/'public/f/medio.xml').is_file())
             self.assertFalse((root/'public/medio.xml').exists())
             self.assertFalse((root/'article_archive.json').exists())
+
+    def test_bad_photo_keeps_full_article_without_a_remote_image(self):
+        source = settings()
+        source['images'] = True
+        parsed = feedparser.FeedParserDict(feed={'language': 'es'}, entries=[{'title': 'Ciencia', 'link': URL}])
+        page = '<meta property="og:image" content="https://cdn.example/broken.jpg">' + DOCUMENTS[0]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with patch('hub_rss.parse_source', return_value=(parsed, source['urls'][0])), \
+                 patch('hub_rss.descubrir_fuente', return_value=(parsed.entries, {})), \
+                 patch('hub_rss.fetch', return_value=(page.encode(), URL)), \
+                 patch('hub_rss.guardar_foto', side_effect=ValueError('Invalid image')):
+                articles, report = update_source(source, root, root/'hub_data', root/'hub_data/images', None, time.monotonic()+30)
+            self.assertEqual(len(articles), 1)
+            self.assertIn('Segundo párrafo completo.', articles[0]['content'])
+            self.assertNotIn('image', articles[0])
+            self.assertEqual(report['images'], 0)
+            self.assertEqual(len(report['source_warnings']), 1)
+
+
+class Session:
+    def __init__(self, routes):
+        self.routes = routes
+        self.calls = []
+
+    def get(self, url, **kwargs):
+        self.calls.append(url)
+        if url not in self.routes:
+            raise requests.HTTPError('404')
+        body = self.routes[url]
+        return SimpleNamespace(content=body.encode('utf-8'), text=body, url=url)
+
+
+class DiscoveryTests(unittest.TestCase):
+    def test_topics_exclude_sports_and_viral_even_if_the_title_matches(self):
+        self.assertEqual(temas({"link": "https://actualidad-rt.com/deportes/10-rusia", "title": "Rusia y Argentina"}), [])
+        self.assertEqual(temas({"link": "https://actualidad-rt.com/viral/10-trump", "title": "Trump y el presidente"}), [])
+        self.assertIn("ciencia", temas({"title": "Científicos descubren nueva galaxia", "link": "https://actualidad-rt.com/ciencias/10-galaxia"}))
+        self.assertIn("latinoamerica", temas({"title": "Elecciones en Ecuador", "link": "https://actualidad-rt.com/actualidad/11-ecuador"}))
+
+    def test_discovery_unions_feed_homepage_and_recent_sitemap_entries(self):
+        base = "https://actualidad-rt.com/"
+        now = datetime.now(timezone.utc).isoformat()
+        old = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
+        routes = {
+            base + "feeds/": '<a href="/feeds/science.rss">Ciencia</a><a href="/feeds/sport.rss">Deportes</a>',
+            base: '<a href="/actualidad/101-elecciones">Elecciones en Ecuador</a><a href="/viral/999">Viral</a>',
+            base + "feeds/science.rss": '<rss><channel><item><title>Investigación espacial</title><link>https://actualidad-rt.com/ciencias/102-luna</link></item></channel></rss>',
+            base + "robots.txt": "Sitemap: https://actualidad-rt.com/news-sitemap.xml",
+            base + "news-sitemap.xml": f'<urlset xmlns:news="urn:news"><url><loc>{base}economia/103-banco</loc><news:news><news:title>Banco central</news:title><news:publication_date>{now}</news:publication_date></news:news></url><url><loc>{base}actualidad/104-archivo</loc><lastmod>{old}</lastmod></url></urlset>',
+        }
+        session = Session(routes)
+        entries, report = descubrir(session, [], base + "feeds/all.rss", lambda s, u: s.get(u))
+        urls = {entry["link"] for entry in entries}
+        self.assertIn(base + "actualidad/101-elecciones", urls)
+        self.assertIn(base + "ciencias/102-luna", urls)
+        self.assertIn(base + "economia/103-banco", urls)
+        self.assertNotIn(base + "actualidad/104-archivo", urls)
+        self.assertNotIn(base + "feeds/sport.rss", session.calls)
+        self.assertEqual(report["source_warnings"], [])
 
 
 if __name__ == '__main__':

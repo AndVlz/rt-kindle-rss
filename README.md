@@ -1,176 +1,59 @@
-# Tinta RSS para Kindle
+# Tinta Kindle RSS
 
-## Tinta: programa para varios medios e idiomas
+Reúne artículos completos de distintos medios para leerlos en KOReader con QuickRSS. Conserva el idioma original y permite configurar temas, palabras preferidas, antigüedad, cantidad y foto principal por medio.
 
-El panel se publica en `https://andvlz.github.io/tinta-kindle-rss/` cuando GitHub
-Pages está habilitado. Tiene un formulario para agregar RSS/Atom o páginas
-que anuncien un RSS, prioridades temáticas, palabras clave, exclusiones,
-idioma de referencia, cantidad de artículos, antigüedad y fotos por medio.
-No traduce: conserva el texto del editor y etiqueta el idioma original.
-Tampoco descarga, convierte ni transcribe videos.
+[Abrir Tinta](https://andvlz.github.io/tinta-kindle-rss/)
 
-Enlaces cortos del panel:
+## Agregar un medio
 
-```
-https://andvlz.github.io/tinta-kindle-rss/rt.xml
-https://andvlz.github.io/tinta-kindle-rss/todos.xml
-```
+1. En **Mis medios**, pulsa **Agregar medio**.
+2. Escribe un nombre y una dirección RSS/Atom. También puedes poner una portada que anuncie su RSS mediante un enlace estándar. Si no se reconoce, usa el RSS directo. Puedes añadir varias direcciones, una por línea.
+3. El identificador determina su enlace estable: `f/identificador.xml`. El idioma automático conserva el original; puedes indicar `es`, `en`, `fr`, `pt-BR`, etc. Esta selección no traduce.
+4. Elige hasta 500 artículos, entre 1 y 30 días de antigüedad y si deseas una foto principal.
+5. Ajusta los temas (0–5), palabras preferidas (`palabra: 3`), inclusiones y exclusiones. **Priorizar** conserva otros asuntos; **Solo los temas elegidos** exige una coincidencia. **Relevancia** ordena por puntuación y **Recientes** por fecha.
+6. Guarda el borrador y pulsa **Publicar cambios**. Un borrador local todavía no modifica los feeds.
+7. Espera a que finalice la generación y copia su enlace desde **Enlaces para Kindle**. **Todos** reúne los medios activos y elimina artículos repetidos. Tiene su propia cantidad máxima y orden.
 
-Cada nuevo medio obtiene `IDENTIFICADOR.xml`; el identificador no cambia al
-editar sus parámetros. El panel incluye botones para copiar y un archivo
-`feeds.opml` con todos los medios activos y el combinado. Suscribirse al
-combinado y a los individuales a la vez puede duplicar notas en QuickRSS.
+Para publicar desde el panel, conecta un token limitado a este repositorio con **Contents: Read and write**. **Generar ahora** necesita además **Actions: Read and write**. El token solo permanece en memoria durante la sesión: no se guarda en la configuración ni debe compartirse por chat. Como alternativa, exporta la configuración y reemplaza `sources.json` en GitHub.
 
-### Publicar el panel una sola vez
+El generador se ejecuta aproximadamente cada 15 minutos, al publicar la configuración o manualmente desde [Actions](https://github.com/AndVlz/tinta-kindle-rss/actions/workflows/medios.yml). GitHub puede retrasar las ejecuciones programadas. El panel muestra artículos guardados, publicados y errores de cada medio.
 
-En **Settings → Pages → Build and deployment → Source**, seleccionar
-**GitHub Actions**. Ejecutar **Actions → Tinta RSS · Medios → Run workflow**.
-El workflow también genera los archivos sin Pages: quedan en `public/`.
-`public/Tinta-RSS.html` es una versión descargable del programa que se puede
-abrir directamente en el navegador; no necesita instalar Python para configurar.
+## RT y la colección existente
 
-### Agregar y guardar medios
+RT es un medio configurable como los demás. Puedes quitarlo y volver a agregar su RSS o portada; la URL selecciona automáticamente las reglas de extracción y descubrimiento ya comprobadas, sin una configuración ni un recolector separado. Conserva el cuerpo completo, la entradilla y el texto fuera de párrafos. Combina RSS, secciones y mapas recientes para superar las diez entradas del RSS original y mantiene una cola entre ejecuciones. La selección editorial conserva las reglas anteriores para política, ciencia, Latinoamérica, internacional y economía, excluyendo deportes y virales.
 
-1. Abrir el panel, pulsar **Agregar medio**, introducir nombre y dirección RSS
-   o página, y ajustar sus parámetros. Guardar crea un borrador en ese navegador.
-2. **Conectar GitHub** acepta un token limitado a **este repositorio** con
-   **Contents: Read and write**. Se mantiene únicamente en memoria de la pestaña;
-   nunca se incluye en el archivo exportado, localStorage ni el repositorio.
-   No enviar ese token por chat. Las peticiones autenticadas van solo a
-   `https://api.github.com/repos/AndVlz/tinta-kindle-rss/`.
-3. **Publicar cambios** guarda `sources.json` y activa la generación. El botón
-   **Generar ahora** necesita además **Actions: Read and write**; también se puede
-   iniciar la ejecución desde GitHub sin otorgar ese permiso al panel.
-4. Copiar el enlace individual o el de **Todos** a QuickRSS, o descargar OPML.
+La colección, la cola pendiente y las fotos anteriores se migraron a la misma estructura que usa cualquier fuente. RT se conserva en la configuración actual para continuar leyendo; puedes decidir qué medios activar. Los videos no se transcriben ni descargan. Una página sin cuerpo extraíble se informa como error y no se reemplaza silenciosamente por el resumen del RSS.
 
-Como alternativa al token, **Exportar configuración** descarga `sources.json`
-para reemplazarlo manualmente en GitHub. El repositorio es público: usar
-direcciones RSS públicas, sin contraseñas ni claves privadas en las URLs.
-Importar una configuración crea un borrador y nunca la publica automáticamente.
+## QuickRSS
 
-### Relevancia, cantidad e idiomas
+- Agrega el enlace individual del panel o [Todos](https://andvlz.github.io/tinta-kindle-rss/todos.xml).
+- Desactiva **Full text extraction**: Tinta ya entrega el texto extraído. Una segunda extracción puede recuperar la página original y sus elementos.
+- Activa la descarga de imágenes en QuickRSS si deseas la foto preparada.
+- Puedes importar `feeds.opml` para añadir los feeds individuales y Todos.
 
-- Los temas reciben pesos de 0 a 5. **Conservar todo** permite ordenar por
-  relevancia; **Solo coincidencias** filtra los artículos que no coincidan.
-  Un peso cero no excluye por sí solo. Se puede excluir deportes explícitamente.
-- Incluir/excluir expresiones y palabras preferidas funciona con Unicode.
-  Las reglas iniciales incluyen términos de varios idiomas; las palabras
-  personalizadas permiten ampliar temas en cualquier idioma. No es clasificación
-  editorial con IA y puede haber coincidencias imperfectas.
-- El idioma elegido completa metadatos ausentes; nunca traduce ni convierte
-  artículos de otros idiomas. El combinado puede mezclar idiomas originales.
-- Se admiten de 1 a 500 artículos y 1 a 30 días por fuente. QuickRSS puede
-  aplicar su propio límite; un feed mayor no crea noticias que el editor ya retiró.
-- Las fotos conservan la preparación JPEG pequeña y editorial del proyecto.
-  Las imágenes se validan antes de publicarse y no se incorporan anuncios laterales.
+Solo se usa la foto editorial principal declarada por el medio, sin recorrer banners, anuncios ni píxeles. Se convierte a JPEG en gris, sin animación, metadatos ni formato progresivo, máximo 600 × 800 y 100 KiB. Una foto inválida no impide conservar el texto. Estas medidas reducen el consumo en Kindle; la comprobación final en el dispositivo sigue siendo necesaria.
 
-`hub_rss.py` genera los feeds y el panel; `sources.json` controla esta parte.
-RT se importa de `article_archive.json`, por lo que sus enlaces originales y
-su recolector siguen funcionando sin cambios. No se agregan medios externos
-automáticamente: se añaden desde el formulario.
+Los antiguos archivos de la raíz (`rt.xml`, `rt_imagenes.xml`, feeds temáticos y salidas de pruebas) se retiraron. Usa los enlaces del panel. Cada XML individual se genera únicamente para un medio activo; no es un archivo especial mantenido a mano.
 
-Las actualizaciones multifuente se programan cada 15 minutos y después de una
-ejecución correcta del recolector de RT. Los cambios del programa compilan con
-la colección guardada; publicar `sources.json` sí consulta las fuentes activadas.
-Un medio que falle conserva sus notas anteriores y muestra avisos en Actividad.
+## Estructura y ejecución
 
-Pruebas del panel: `node --test test_panel.cjs`.
+- `sources.json`: medios y preferencias.
+- `hub_rss.py`: motor común, caché, clasificación y publicación.
+- `extractores.py`: descubrimiento y reglas por URL.
+- `imagenes_seguras.py`: preparación de fotos.
+- `web/`: código fuente del panel.
+- `hub_data/`: colección y cola por identificador, más una sola copia persistente de las fotos. Se conserva aunque quites un medio; reutiliza su identificador para recuperar su colección vigente.
+- `.github/workflows/medios.yml`: verificación, actualización y despliegue.
 
----
-
-Noticias de **política, ciencia, Latinoamérica, internacional y economía**.
-Se excluyen rutas de deportes, virales y curiosidades. El filtro usa secciones,
-categorías y palabras del título; es orientativo y no es una valoración editorial.
-
-## Enlaces para QuickRSS
-
-Solo texto, como antes:
-
-```
-https://raw.githubusercontent.com/AndVlz/tinta-kindle-rss/main/rt.xml
-```
-
-Texto y **una foto editorial reducida por noticia**:
-
-```
-https://raw.githubusercontent.com/AndVlz/tinta-kindle-rss/main/rt_imagenes.xml
-```
-
-También hay fuentes independientes por tema en `feeds/politica.xml`,
-`feeds/ciencia.xml`, `feeds/latinoamerica.xml`, `feeds/internacional.xml` y
-`feeds/economia.xml`, bajo la misma dirección base. Una nota puede pertenecer
-a varios temas; suscribirse a todas estas fuentes puede duplicar artículos.
-Los nuevos enlaces aparecen tras la primera ejecución programada o manual
-del generador actualizado; un push solo ejecuta las pruebas.
-
-## Ajustes recomendados para el Paperwhite 12 Signature
-
-- **Full-text extraction: Off** para estas fuentes, que ya contienen el texto.
-  Es un ajuste global: afecta también a otros feeds que necesiten FiveFilters.
-- **Items per feed: 100**. Es un máximo de lectura, no una petición de noticias
-  anteriores al editor.
-- Para la primera prueba con fotos: **Thumbnail images: Off** y **Article images: On**.
-  Primero comprobar unas pocas notas, después activar miniaturas si se desea.
-- Sustituir la fuente de texto por la de imágenes y pulsar **Fetch Articles**.
-  El Kindle requiere Wi-Fi para recibir novedades; después se leen sin conexión.
-
-## Imágenes sin banners ni publicidad de la página
-
-Solo se toma la foto principal declarada en `og:image` o `twitter:image`.
-No se rastrean etiquetas de imágenes del cuerpo, barras laterales, iframes,
-anuncios, botones sociales, píxeles de seguimiento ni videos. Si no se identifica
-foto editorial, la nota queda sin imagen. No es posible detectar automáticamente
-publicidad que el editor haya incorporado dentro de la propia foto principal.
-
-La conversión se hace en GitHub: JPEG real, escala de grises, sin animación,
-sin metadatos, sin JPEG progresivo, máximo **600 × 800 píxeles** y **100 KiB**.
-El Kindle descarga únicamente estas copias desde `images/*.jpg`, nunca los
-originales del CDN. Se rechazan respuestas HTML, archivos corruptos, originales
-de más de 5 MiB o de más de 12 megapíxeles. Un fallo de foto conserva el texto.
-
-Esto evita exponer a QuickRSS a formatos y extensiones problemáticos de esas
-imágenes y reduce la carga. **No demuestra que el cierre de una instalación
-concreta esté reparado.** Para confirmarlo hace falta probar en el Kindle; si
-persiste, revisar su `crash.log` y la versión exacta del plugin. Imágenes inválidas
-de otras fuentes que ya estén en la caché pueden seguir causando problemas.
-
-## Más noticias que las diez de all.rss
-
-Cada 15 minutos el generador combina el RSS principal con enlaces de fuentes
-que RT publique en su índice RSS, portadas de las secciones encontradas y
-sitemaps recientes declarados en `robots.txt`. No inventa direcciones de
-canales ni páginas de archivo. Deduplica noticias entre dominios y fuentes.
-Los accesos fallidos quedan en `rss_status.json`, sin borrar la colección previa.
-
-Se conservan siete días. Cada ejecución procesa hasta 150 artículos que
-necesitan extracción; las notas pendientes quedan en `discovery_queue.json`
-para retomarlas aunque desaparezcan del RSS original. Las fuentes disponibles,
-sus límites y posibles bloqueos determinan la cobertura: **no se garantiza todo
-el archivo histórico de RT ni todas las publicaciones del sitio**.
-
-Cada RSS tiene como máximo 100 entradas para limitar el tamaño que KOReader
-debe cargar. La colección completa se mantiene en `article_archive.json` y se
-publica por días en `archivo/YYYY-MM-DD-1.xml`, `-2.xml`, etc.; `archivo/index.json`
-enumera esos lotes. Así se pueden añadir días anteriores como otra fuente sin
-cargar miles de notas en un único XML.
-
-`rss_status.json` informa entradas del RSS original, enlaces descubiertos,
-notas filtradas, notas conservadas, cola pendiente, fotos preparadas y fallos.
-Un máximo de 8 sitemaps, 20 feeds y 6 portadas de sección por consulta impide
-recorrer indiscriminadamente el archivo histórico del editor.
-
-## Ejecución
-
-En GitHub: **Actions → Actualizar RSS de RT → Run workflow**. También se ejecuta
-en los minutos 7, 22, 37 y 52. GitHub puede retrasar las ejecuciones programadas.
-Los cambios de código solo ejecutan pruebas; no necesitan consultar RT para validarse.
+`public/` se genera durante la publicación y no se guarda en Git: contiene los feeds `f/`, `todos.xml`, el panel y las imágenes de los feeds activos. El HTML portátil se ofrece como artefacto de Actions. GitHub Pages debe usar **Source: GitHub Actions**.
 
 ```sh
 python -m pip install -r requirements.txt
 python -m unittest -v
-python actualizar_rss.py
+node --test test_panel.cjs
+python hub_rss.py
 ```
 
-`config.json` contiene preferencias y límites. `FEED_URL` permite cambiar el
-RSS inicial y `RETENTION_DAYS` sustituye los siete días configurados. Las
-secciones y descubrimiento de este proyecto están adaptados específicamente a RT.
+Para compilar sin consultar medios: `python hub_rss.py --cached-only`. Añade `--preview` para generar una vista previa que no publique cambios desde el panel.
+
+El máximo configurado no garantiza esa cantidad: depende de las noticias disponibles, su antigüedad, las reglas elegidas y lo que permita extraer cada sitio. Los medios con muro de pago, páginas solo de video o protecciones de acceso pueden necesitar una regla específica o no ser compatibles.

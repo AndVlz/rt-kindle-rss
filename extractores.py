@@ -68,7 +68,7 @@ def descubrir(session, initial, base_url, fetch, retention_days=7):
 
     Solo sigue enlaces publicados por RT; no inventa rutas de secciones ni
     paginas de archivo. Los límites controlan páginas de índices, no las diez
-    entradas que entrega all.rss. Los avisos se publican en rss_status.json.
+    entradas que entrega all.rss. Los avisos se incluyen en el estado general de Tinta.
     """
     root_url = urlunsplit(("https", urlsplit(base_url).netloc, "/", "", ""))
     entries = list(initial)

@@ -78,7 +78,7 @@ jobs:
           else
             python hub_rss.py
           fi
-      - name: Guardar feeds y colección
+      - name: Guardar colección y cola de fuentes
         run: |
           git config user.name "GitHub Action"
           git config user.email "action@github.com"
