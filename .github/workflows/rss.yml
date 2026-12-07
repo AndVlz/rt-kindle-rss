@@ -1,0 +1,36 @@
+name: Actualizar RSS de RT
+
+on:
+  schedule:
+    # Se ejecuta cada 2 horas en el minuto 17 para evitar congestión
+    - cron: '17 */2 * * *'
+  # Permite ejecutarlo manualmente cuando quieras
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalar librerías
+        run: pip install feedparser trafilatura requests
+
+      - name: Ejecutar script
+        run: python actualizar_rss.py
+
+      - name: Guardar y subir rt.xml actualizado
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add rt.xml
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Actualizar noticias" && git push)
