@@ -95,6 +95,35 @@
           "include": [],
           "exclude": [],
           "keywords": {}
+        },
+        {
+          "id": "seminariou",
+          "name": "Seminario universidad",
+          "enabled": true,
+          "urls": [
+            "https://semanariouniversidad.com/"
+          ],
+          "link_selector": "",
+          "language": "auto",
+          "limit": 50,
+          "days": 7,
+          "images": true,
+          "mode": "only",
+          "order": "recent",
+          "weights": {
+            "politica": 3,
+            "ciencia": 3,
+            "latinoamerica": 2,
+            "internacional": 3,
+            "economia": 3,
+            "deportes": 0
+          },
+          "excluded_topics": [
+            "deportes"
+          ],
+          "include": [],
+          "exclude": [],
+          "keywords": {}
         }
       ],
       "combined": {
