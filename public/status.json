@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-07T20:14:42.408182+00:00",
+  "updated_at": "2026-12-07T20:15:41.346998+00:00",
   "sources": [
     {
       "id": "rt",
@@ -11,7 +11,7 @@
       "images": 96,
       "errors": [],
       "state": "ready",
-      "updated_at": "2026-12-07T20:14:42.120724+00:00",
+      "updated_at": "2026-12-07T20:15:41.059580+00:00",
       "url": "https://andvlz.github.io/tinta-kindle-rss/rt.xml"
     }
   ],
