@@ -23,6 +23,7 @@ FEED_URLS = (
     "https://actualidad.rt.com/feeds/all.rss",
 )
 CONTENT_NS = "http://purl.org/rss/1.0/modules/content/"
+GENERATOR = "rt-kindle-rss/2"
 ET.register_namespace("content", CONTENT_NS)
 LOG = logging.getLogger(__name__)
 
@@ -90,12 +91,16 @@ def extraer_articulo(html, url):
     if body is not None:
         for unwanted in body.select("script, style, iframe, aside, nav, form, .article__read-more, .read-more"):
             unwanted.decompose()
-        blocks = body.select("p, h2, h3, li, blockquote")
-        # No duplicar párrafos incluidos en blockquote/li.
-        blocks = [block for block in blocks if not any(parent in blocks for parent in block.parents)]
-        text = "\n".join(block.get_text(" ", strip=True) for block in blocks)
-        if not text.strip():
-            text = body.get_text("\n", strip=True)
+        # RT también publica texto suelto con <br>, fuera de etiquetas <p>.
+        # Conservarlo incluso si hay párrafos dentro de un tuit incrustado.
+        for br in body.find_all("br"):
+            br.replace_with("\n")
+        for block in body.find_all(["p", "div", "h2", "h3", "li", "blockquote"]):
+            block.insert_before("\n")
+            block.insert_after("\n")
+        text = "\n".join(
+            " ".join(line.split()) for line in body.get_text().splitlines() if line.strip()
+        )
         if text.strip():
             lead = soup.select_one(".article__summary")
             lead_text = lead.get_text(" ", strip=True) if lead else ""
@@ -134,6 +139,9 @@ def leer_anteriores(path):
     if not path.exists():
         return {}
     root = ET.parse(path).getroot()
+    # Invalidar la caché si cambia el extractor; así se corrigen notas antiguas.
+    if root.findtext("./channel/generator") != GENERATOR:
+        return {}
     articles = {}
     for item in root.findall("./channel/item"):
         # Solo reutilizar contenido marcado como completo por este generador.
@@ -153,7 +161,7 @@ def generar_xml(articles, now):
     for tag, value in {
         "title": "RT en Español (Completo)", "link": "https://actualidad.rt.com",
         "description": "Cuerpos de noticias de RT, preparados para lectura en Kindle",
-        "language": "es", "lastBuildDate": format_datetime(now),
+        "language": "es", "lastBuildDate": format_datetime(now), "generator": GENERATOR,
     }.items():
         ET.SubElement(channel, tag).text = value
     for article in articles:

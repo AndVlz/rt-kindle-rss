@@ -68,6 +68,15 @@ class RSSFullTextTests(unittest.TestCase):
         self.assertEqual(len(entries), 1)
         self.assertEqual(url, "https://c")
 
+    def test_unwrapped_article_text_is_not_lost_when_embed_has_paragraphs(self):
+        html = """<div class='article__text'>Texto inicial sin etiqueta p.<br>
+        Segundo párrafo con <strong>contenido importante</strong>.<br>
+        <blockquote><p>Texto de un tuit incrustado.</p></blockquote></div>"""
+        content = extraer_articulo(html, "https://actualidad-rt.com/viral/1")
+        self.assertIn("Texto inicial sin etiqueta p.", content)
+        self.assertIn("Segundo párrafo con contenido importante.", content)
+        self.assertEqual(content.count("Texto de un tuit"), 1)
+
     def test_all_entries_are_published_and_cached_not_only_twenty(self):
         source = "https://actualidad-rt.com/feeds/all.rss"
         routes = {source: feed(25)}
@@ -103,7 +112,8 @@ class RSSFullTextTests(unittest.TestCase):
         session = Session({source: feed(2), "https://actualidad-rt.com/actualidad/0": ARTICLE})
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "rt.xml"
-            report = generar_rss(session, output, [source], delay=0)
+            with patch("builtins.print"):
+                report = generar_rss(session, output, [source], delay=0)
             self.assertEqual(len(report["pending"]), 1)
             self.assertEqual(len(ET.parse(output).findall("./channel/item")), 1)
             self.assertNotIn("Solo resumen", output.read_text(encoding="utf-8"))

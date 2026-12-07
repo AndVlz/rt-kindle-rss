@@ -23,7 +23,7 @@ https://raw.githubusercontent.com/AndVlz/rt-kindle-rss/main/rt.xml
 
 ## Actualización automática
 
-GitHub Actions ejecuta el proceso cada dos horas, en el minuto 17, y al cambiar
+GitHub Actions ejecuta el proceso cada 15 minutos (minutos 7, 22, 37 y 52), y al cambiar
 el generador. También se puede iniciar desde **Actions → Actualizar RSS de RT
 → Run workflow**. Los horarios de Actions pueden retrasarse; GitHub puede
 desactivar las tareas programadas de repositorios públicos tras 60 días sin actividad.
