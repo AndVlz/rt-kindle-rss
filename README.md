@@ -4,15 +4,25 @@ Reúne artículos completos de distintos medios para leerlos en KOReader con Qui
 
 [Abrir Tinta](https://andvlz.github.io/tinta-kindle-rss/)
 
+## Una biblioteca para cada persona
+
+Selecciona tu biblioteca en el selector superior. Cada una tiene sus propios medios, idiomas, filtros, límites, orden y enlace **Todos**. **Nueva biblioteca** permite crear otra y **Cambiar nombre** permite identificarla. No se mezclan sus colecciones ni preferencias, aunque ambas utilicen un medio con el mismo identificador.
+
+La configuración anterior se conserva en **Persona 1** y se añade **Persona 2** vacía, lista para elegir sus medios. Sus enlaces son `p/principal/todos.xml` y `p/persona-2/todos.xml`; los medios individuales están en `p/identificador-biblioteca/f/identificador-medio.xml`. Los enlaces anteriores de la raíz siguen funcionando para la biblioteca principal. En **Enlaces para Kindle** copia siempre los de la biblioteca seleccionada o descarga su OPML.
+
+Al publicar, Tinta combina los cambios de bibliotecas diferentes para conservar la selección de la otra persona. Si las dos modifican simultáneamente la misma biblioteca, solicita revisar la configuración antes de sobrescribirla. Quien publique necesita acceso de escritura al repositorio. Las bibliotecas separan selecciones; no son cuentas privadas ni ocultan los feeds publicados.
+
 ## Agregar un medio
 
 1. En **Mis medios**, pulsa **Agregar medio**.
-2. Escribe un nombre y una dirección RSS/Atom. También puedes poner una portada que anuncie su RSS mediante un enlace estándar. Si no se reconoce, usa el RSS directo. Puedes añadir varias direcciones, una por línea.
+2. Escribe un nombre y una dirección RSS/Atom o una portada. Si no anuncia RSS, el programa busca enlaces de artículos, datos estructurados y mapas recientes declarados por el sitio. Puedes añadir varias direcciones, una por línea.
 3. El identificador determina su enlace estable: `f/identificador.xml`. El idioma automático conserva el original; puedes indicar `es`, `en`, `fr`, `pt-BR`, etc. Esta selección no traduce.
 4. Elige hasta 500 artículos, entre 1 y 30 días de antigüedad y si deseas una foto principal.
 5. Ajusta los temas (0–5), palabras preferidas (`palabra: 3`), inclusiones y exclusiones. **Priorizar** conserva otros asuntos; **Solo los temas elegidos** exige una coincidencia. **Relevancia** ordena por puntuación y **Recientes** por fecha.
 6. Guarda el borrador y pulsa **Publicar cambios**. Un borrador local todavía no modifica los feeds.
-7. Espera a que finalice la generación y copia su enlace desde **Enlaces para Kindle**. **Todos** reúne los medios activos y elimina artículos repetidos. Tiene su propia cantidad máxima y orden.
+7. Espera a que finalice la generación y copia su enlace desde **Enlaces para Kindle**. **Todos** reúne los medios activos de tu biblioteca y elimina artículos repetidos. Tiene su propia cantidad máxima y orden. **Equilibrar medios en Todos** reparte el límite entre las fuentes que tienen noticias para evitar que una ocupe toda la selección; puedes desactivarlo para aplicar únicamente el orden por fecha o relevancia.
+
+En **Palabras clave y ajustes adicionales** hay un **Selector de enlaces** opcional, por ejemplo `article a[href]`. Sirve para ajustar portadas sin RSS cuya estructura no se reconozca automáticamente. La detección usa el HTML que entrega la web y no ejecuta JavaScript del sitio. Una web con contenido accesible solo tras iniciar sesión, protecciones de acceso o una portada enteramente dinámica puede requerir adaptación o no ser compatible. El programa no sustituye los artículos por resúmenes para aparentar una extracción correcta.
 
 Para publicar desde el panel, conecta un token limitado a este repositorio con **Contents: Read and write**. **Generar ahora** necesita además **Actions: Read and write**. El token solo permanece en memoria durante la sesión: no se guarda en la configuración ni debe compartirse por chat. Como alternativa, exporta la configuración y reemplaza `sources.json` en GitHub.
 
@@ -39,10 +49,12 @@ Los antiguos archivos de la raíz (`rt.xml`, `rt_imagenes.xml`, feeds temáticos
 
 - `sources.json`: medios y preferencias.
 - `hub_rss.py`: motor común, caché, clasificación y publicación.
+- `perfiles.py`: bibliotecas personales y compatibilidad con la configuración anterior.
+- `descubrimiento.py`: artículos enlazados y mapas recientes de páginas sin RSS.
 - `extractores.py`: descubrimiento y reglas por URL.
 - `imagenes_seguras.py`: preparación de fotos.
 - `web/`: código fuente del panel.
-- `hub_data/`: colección y cola por identificador, más una sola copia persistente de las fotos. Se conserva aunque quites un medio; reutiliza su identificador para recuperar su colección vigente.
+- `hub_data/`: colección y cola por biblioteca e identificador, más una sola copia persistente de las fotos. Se conserva aunque quites un medio; reutiliza su identificador en la misma biblioteca para recuperar su colección vigente.
 - `.github/workflows/medios.yml`: verificación, actualización y despliegue.
 
 `public/` se genera durante la publicación y no se guarda en Git: contiene los feeds `f/`, `todos.xml`, el panel y las imágenes de los feeds activos. El HTML portátil se ofrece como artefacto de Actions. GitHub Pages debe usar **Source: GitHub Actions**.

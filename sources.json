@@ -1,69 +1,88 @@
 {
-  "version": 1,
+  "version": 2,
   "repository": "AndVlz/tinta-kindle-rss",
   "branch": "main",
   "public_base": "https://andvlz.github.io/tinta-kindle-rss/",
-  "combined": {
-    "title": "Mis noticias · Todos",
-    "limit": 100,
-    "order": "recent"
-  },
-  "sources": [
+  "default_profile": "principal",
+  "profiles": [
     {
-      "id": "rt",
-      "name": "RT en Español",
-      "enabled": true,
-      "urls": [
-        "https://actualidad-rt.com/feeds/all.rss"
+      "id": "principal",
+      "name": "Persona 1",
+      "sources": [
+        {
+          "id": "rt",
+          "name": "RT en Español",
+          "enabled": true,
+          "urls": [
+            "https://actualidad-rt.com/feeds/all.rss"
+          ],
+          "language": "es",
+          "limit": 100,
+          "days": 7,
+          "images": true,
+          "mode": "prioritize",
+          "order": "recent",
+          "weights": {
+            "politica": 3,
+            "ciencia": 3,
+            "latinoamerica": 3,
+            "internacional": 3,
+            "economia": 3,
+            "deportes": 0
+          },
+          "excluded_topics": [
+            "deportes"
+          ],
+          "include": [],
+          "exclude": [],
+          "keywords": {}
+        },
+        {
+          "id": "rt-deutsch",
+          "name": "RT Deutsch",
+          "enabled": true,
+          "urls": [
+            "https://de-rt.com/feeds/news/"
+          ],
+          "language": "de",
+          "limit": 50,
+          "days": 7,
+          "images": true,
+          "mode": "prioritize",
+          "order": "recent",
+          "weights": {
+            "politica": 4,
+            "ciencia": 4,
+            "latinoamerica": 1,
+            "internacional": 4,
+            "economia": 1,
+            "deportes": 0
+          },
+          "excluded_topics": [
+            "deportes"
+          ],
+          "include": [],
+          "exclude": [],
+          "keywords": {}
+        }
       ],
-      "language": "es",
-      "limit": 100,
-      "days": 7,
-      "images": true,
-      "mode": "prioritize",
-      "order": "recent",
-      "weights": {
-        "politica": 3,
-        "ciencia": 3,
-        "latinoamerica": 3,
-        "internacional": 3,
-        "economia": 3,
-        "deportes": 0
-      },
-      "excluded_topics": [
-        "deportes"
-      ],
-      "include": [],
-      "exclude": [],
-      "keywords": {}
+      "combined": {
+        "title": "Mis noticias · Todos",
+        "limit": 100,
+        "order": "recent",
+        "balance_sources": true
+      }
     },
     {
-      "id": "rt-deutsch",
-      "name": "RT Deutsch",
-      "enabled": true,
-      "urls": [
-        "https://de-rt.com/feeds/news/"
-      ],
-      "language": "de",
-      "limit": 50,
-      "days": 7,
-      "images": true,
-      "mode": "prioritize",
-      "order": "recent",
-      "weights": {
-        "politica": 4,
-        "ciencia": 4,
-        "latinoamerica": 1,
-        "internacional": 4,
-        "economia": 1,
-        "deportes": 0
-      },
-      "excluded_topics": [
-        "deportes"
-      ],
-      "include": [],
-      "exclude": [],
-      "keywords": {}
+      "id": "persona-2",
+      "name": "Persona 2",
+      "sources": [],
+      "combined": {
+        "title": "Persona 2 · Todos",
+        "limit": 100,
+        "order": "recent",
+        "balance_sources": true
+      }
     }
   ]
 }

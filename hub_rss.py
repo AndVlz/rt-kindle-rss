@@ -29,6 +29,9 @@ from bs4 import BeautifulSoup
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
+from descubrimiento import discover_web
+from perfiles import collection, validate_profiles
+
 from imagenes_seguras import foto_editorial, guardar_foto
 from extractores import cuerpo_especifico, descubrir_fuente, etiquetas_editoriales, entrada_editorial, normalizar_fuente
 
@@ -85,6 +88,8 @@ def score_article(article, source):
 
 
 def validate_config(config):
+    if config.get('version') == 2:
+        return validate_profiles(config, validate_config)
     if config.get("version") != 1 or not isinstance(config.get("sources"), list):
         raise ValueError("Configuración no válida: se necesita version=1 y una lista sources")
     if not re.fullmatch(r"[\w.-]+/[\w.-]+", config.get("repository", "")):
@@ -119,6 +124,8 @@ def validate_config(config):
         if any(topic not in TOPICS for topic in source.get("excluded_topics", [])):
             raise ValueError("Tema excluido no reconocido")
         urls = source.get("urls", [])
+        if not isinstance(source.get('link_selector', ''), str) or len(source.get('link_selector', '')) > 500:
+            raise ValueError('El selector de enlaces admite hasta 500 caracteres')
         if not isinstance(urls, list) or not urls or len(urls) > 10:
             raise ValueError("Cada medio necesita de 1 a 10 direcciones RSS o páginas")
         for url in urls:
@@ -208,7 +215,7 @@ def parse_date(value, default=None):
     return result.replace(tzinfo=timezone.utc) if result.tzinfo is None else result
 
 
-def parse_source(session, url):
+def parse_source(session, url, *, days=7, selector="", deadline=None):
     url = normalizar_fuente(url)
     data, resolved = fetch(session, url)
     parsed = feedparser.parse(data)
@@ -223,7 +230,11 @@ def parse_source(session, url):
             parsed = feedparser.parse(feed_data)
             if parsed.entries:
                 return parsed, feed_url
-    raise ValueError("La página no ofrece un RSS/Atom reconocible; agrega la dirección RSS directa")
+    entries = discover_web(session, data, resolved, fetch, days=days, selector=selector, deadline=deadline)
+    if entries:
+        html = soup.find('html')
+        return feedparser.FeedParserDict(entries=entries, feed={'language': html.get('lang', '') if html else ''}), resolved
+    raise ValueError('No se encontraron RSS ni enlaces de artículos reconocibles; revisa la dirección o configura un selector de enlaces')
 
 
 def language_tag(value):
@@ -344,7 +355,7 @@ def update_source(source, repository, cache_dir, image_dir, session, deadline, f
                 errors.append("Se agotó el tiempo de esta ejecución; se conservan las notas anteriores")
                 break
             try:
-                parsed, feed_url = parse_source(session, url)
+                parsed, feed_url = parse_source(session, url, days=int(source.get("days", 7)), selector=source.get("link_selector", ""), deadline=deadline)
                 feed_count += len(parsed.entries)
                 feed_language = language_tag(parsed.feed.get("language", ""))
                 expanded, discovery = descubrir_fuente(session, parsed.entries, feed_url, discovery_fetch, int(source.get("days", 7)))
@@ -440,19 +451,44 @@ def update_source(source, repository, cache_dir, image_dir, session, deadline, f
 
 
 
-def generate(config, repository=Path("."), output=Path("public"), fetch_new=True, session=None, preview=False):
+def write_panel(config, repository, output, preview=False):
+    if (repository / "web").is_dir():
+        shutil.copytree(repository / "web", output, dirs_exist_ok=True)
+        boot = {"config": config, "status": read_json(output / "status.json", {}), "preview": preview}
+        serialized = json.dumps(boot, ensure_ascii=False).replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+        bootstrap = "window.TINTA_BOOTSTRAP=" + serialized + ";\n"
+        (output / "bootstrap.js").write_text(bootstrap, encoding="utf-8")
+        standalone = (repository / "web/index.html").read_text(encoding="utf-8")
+        css = (repository / "web/style.css").read_text(encoding="utf-8")
+        standalone = standalone.replace('<link rel="stylesheet" href="style.css">', "<style>" + css + "</style>")
+        for name in ("bootstrap.js", "core.js", "app.js"):
+            code = bootstrap if name == "bootstrap.js" else (repository / "web" / name).read_text(encoding="utf-8")
+            standalone = standalone.replace(f'<script src="{name}"></script>', "<script>" + code.replace("</script", "<\\/script") + "</script>")
+        (output / "Tinta-RSS.html").write_text(standalone, encoding="utf-8")
+        # Una pestaña con scripts antiguos puede seguir mostrando enlaces retirados.
+        # Cambiar la versión de cada recurso al cambiar su contenido evita esa mezcla.
+        index = (repository / "web/index.html").read_text(encoding="utf-8")
+        for name in ("style.css", "bootstrap.js", "core.js", "app.js"):
+            version = hashlib.sha256((output / name).read_bytes()).hexdigest()[:12]
+            index = index.replace('"' + name + '"', '"' + name + '?v=' + version + '"')
+        (output / "index.html").write_text(index, encoding="utf-8")
+
+
+def generate_collection(config, repository=Path("."), output=Path("public"), fetch_new=True, session=None, preview=False, cache_namespace=None, publish_panel=True, deadline=None):
     validate_config(config)
     repository, output = Path(repository), Path(output)
     output.mkdir(parents=True, exist_ok=True)
     cache_dir = repository / "hub_data"
     image_cache = cache_dir / "images"
+    if cache_namespace:
+        cache_dir = cache_dir / "profiles" / cache_namespace
     image_dir = output / "i"
     feed_dir = output / "f"
     feed_dir.mkdir(parents=True, exist_ok=True)
     base = config["public_base"].rstrip("/") + "/"
     active = [source for source in config["sources"] if source.get("enabled", True)]
     session = session or make_session()
-    deadline = time.monotonic() + 600
+    deadline = deadline or time.monotonic() + 600
     combined = {}
     reports = []
     opml = ET.Element("opml", {"version": "2.0"})
@@ -476,7 +512,24 @@ def generate(config, repository=Path("."), output=Path("public"), fetch_new=True
         all_articles.sort(key=lambda record: (record.get("score", 0), parse_date(record["date"], now)), reverse=True)
     else:
         all_articles.sort(key=lambda record: parse_date(record["date"], now), reverse=True)
-    all_articles = all_articles[:int(combined_settings.get("limit", 100))]
+    maximum = int(combined_settings.get("limit", 100))
+    if combined_settings.get('balance_sources'):
+        buckets = {}
+        for record in all_articles:
+            buckets.setdefault(record['source_id'], []).append(record)
+        balanced = []
+        while buckets and len(balanced) < maximum:
+            for sid in list(buckets):
+                balanced.append(buckets[sid].pop(0))
+                if not buckets[sid]:
+                    del buckets[sid]
+                if len(balanced) == maximum:
+                    break
+        # Keep the chosen global order within the balanced selection.
+        chosen = {clean_url(record['link']) for record in balanced}
+        all_articles = [record for record in all_articles if clean_url(record['link']) in chosen]
+    else:
+        all_articles = all_articles[:maximum]
     (output / "todos.xml").write_bytes(render_rss(all_articles, combined_settings.get("title", "Mis noticias · Todos"), base, combined=True))
     ET.SubElement(opml_body, "outline", {"text": "Todos los medios", "type": "rss", "xmlUrl": urljoin(base, "todos.xml")})
     ET.indent(opml)
@@ -505,27 +558,45 @@ def generate(config, repository=Path("."), output=Path("public"), fetch_new=True
         for old in image_dir.glob("*.jpg"):
             if old.name not in live_images:
                 old.unlink()
-    if (repository / "web").is_dir():
-        shutil.copytree(repository / "web", output, dirs_exist_ok=True)
-        boot = {"config": config, "status": read_json(output / "status.json", {}), "preview": preview}
-        serialized = json.dumps(boot, ensure_ascii=False).replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
-        bootstrap = "window.TINTA_BOOTSTRAP=" + serialized + ";\n"
-        (output / "bootstrap.js").write_text(bootstrap, encoding="utf-8")
-        standalone = (repository / "web/index.html").read_text(encoding="utf-8")
-        css = (repository / "web/style.css").read_text(encoding="utf-8")
-        standalone = standalone.replace('<link rel="stylesheet" href="style.css">', "<style>" + css + "</style>")
-        for name in ("bootstrap.js", "core.js", "app.js"):
-            code = bootstrap if name == "bootstrap.js" else (repository / "web" / name).read_text(encoding="utf-8")
-            standalone = standalone.replace(f'<script src="{name}"></script>', "<script>" + code.replace("</script", "<\\/script") + "</script>")
-        (output / "Tinta-RSS.html").write_text(standalone, encoding="utf-8")
-        # Una pestaña con scripts antiguos puede seguir mostrando enlaces retirados.
-        # Cambiar la versión de cada recurso al cambiar su contenido evita esa mezcla.
-        index = (repository / "web/index.html").read_text(encoding="utf-8")
-        for name in ("style.css", "bootstrap.js", "core.js", "app.js"):
-            version = hashlib.sha256((output / name).read_bytes()).hexdigest()[:12]
-            index = index.replace('"' + name + '"', '"' + name + '?v=' + version + '"')
-        (output / "index.html").write_text(index, encoding="utf-8")
+    if publish_panel:
+        write_panel(config, repository, output, preview)
     (output / ".nojekyll").touch()
+    return reports
+
+
+def generate(config, repository=Path('.'), output=Path('public'), fetch_new=True, session=None, preview=False):
+    if config.get('version') != 2:
+        return generate_collection(config, repository, output, fetch_new, session, preview)
+    validate_config(config)
+    repository, output = Path(repository), Path(output)
+    output.mkdir(parents=True, exist_ok=True)
+    session = session or make_session()
+    reports = []
+    # Each library receives time to fetch; one busy source cannot exhaust the other library.
+    per_profile_budget = min(600, max(90, 1100 // len(config['profiles'])))
+    for profile in config['profiles']:
+        target = output / 'p' / profile['id']
+        # Reuse the existing collection for the principal library without duplicating it.
+        namespace = None if profile['id'] == 'principal' else profile['id']
+        selected = generate_collection(collection(config, profile), repository, target, fetch_new, session, preview,
+                                      cache_namespace=namespace, publish_panel=False,
+                                      deadline=time.monotonic()+per_profile_budget)
+        state = read_json(target/'status.json', {})
+        reports.append({'id': profile['id'], 'name': profile['name'], 'sources': selected,
+                        'combined': state.get('combined', {}), 'updated_at': state.get('updated_at')})
+        if profile['id'] == config['default_profile']:
+            # Existing subscriptions keep working while personal links are adopted.
+            for filename in ('todos.xml', 'feeds.opml'):
+                shutil.copy2(target/filename, output/filename)
+            (output/'f').mkdir(exist_ok=True)
+            for old in (output/'f').glob('*.xml'):
+                old.unlink()
+            for path in (target/'f').glob('*.xml'):
+                shutil.copy2(path, output/'f'/path.name)
+    now = datetime.now(timezone.utc)
+    write_json(output/'status.json', {'updated_at': now.isoformat(), 'profiles': reports, 'network_updated': fetch_new})
+    write_panel(config, repository, output, preview)
+    (output/'.nojekyll').touch()
     return reports
 
 
