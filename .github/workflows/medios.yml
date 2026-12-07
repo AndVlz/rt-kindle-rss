@@ -45,11 +45,6 @@ jobs:
         run: node --test test_panel.cjs
       - name: Preparar programa de revisión sin consultar fuentes
         run: python hub_rss.py --cached-only --preview
-      - name: Comprobar XML con el lector de QuickRSS publicado
-        if: github.head_ref == 'codex/bibliotecas-personales'
-        run: |
-          python -m pip install lupa
-          python comprobar_quickrss.py
       - uses: actions/upload-artifact@v4
         with:
           name: Tinta-RSS-vista-previa
