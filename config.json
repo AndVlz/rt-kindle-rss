@@ -6,5 +6,5 @@
   "time_budget_seconds": 720,
   "retention_days": 7,
   "items_per_output": 100,
-  "public_base": "https://raw.githubusercontent.com/AndVlz/rt-kindle-rss/main/"
+  "public_base": "https://raw.githubusercontent.com/AndVlz/tinta-kindle-rss/main/"
 }

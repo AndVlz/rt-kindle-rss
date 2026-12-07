@@ -1,8 +1,8 @@
-# RT en tu Kindle
+# Tinta RSS para Kindle
 
 ## Tinta: programa para varios medios e idiomas
 
-El panel se publica en `https://andvlz.github.io/rt-kindle-rss/` cuando GitHub
+El panel se publica en `https://andvlz.github.io/tinta-kindle-rss/` cuando GitHub
 Pages está habilitado. Tiene un formulario para agregar RSS/Atom o páginas
 que anuncien un RSS, prioridades temáticas, palabras clave, exclusiones,
 idioma de referencia, cantidad de artículos, antigüedad y fotos por medio.
@@ -12,8 +12,8 @@ Tampoco descarga, convierte ni transcribe videos.
 Enlaces cortos del panel:
 
 ```
-https://andvlz.github.io/rt-kindle-rss/rt.xml
-https://andvlz.github.io/rt-kindle-rss/todos.xml
+https://andvlz.github.io/tinta-kindle-rss/rt.xml
+https://andvlz.github.io/tinta-kindle-rss/todos.xml
 ```
 
 Cada nuevo medio obtiene `IDENTIFICADOR.xml`; el identificador no cambia al
@@ -37,7 +37,7 @@ abrir directamente en el navegador; no necesita instalar Python para configurar.
    **Contents: Read and write**. Se mantiene únicamente en memoria de la pestaña;
    nunca se incluye en el archivo exportado, localStorage ni el repositorio.
    No enviar ese token por chat. Las peticiones autenticadas van solo a
-   `https://api.github.com/repos/AndVlz/rt-kindle-rss/`.
+   `https://api.github.com/repos/AndVlz/tinta-kindle-rss/`.
 3. **Publicar cambios** guarda `sources.json` y activa la generación. El botón
    **Generar ahora** necesita además **Actions: Read and write**; también se puede
    iniciar la ejecución desde GitHub sin otorgar ese permiso al panel.
@@ -87,13 +87,13 @@ categorías y palabras del título; es orientativo y no es una valoración edito
 Solo texto, como antes:
 
 ```
-https://raw.githubusercontent.com/AndVlz/rt-kindle-rss/main/rt.xml
+https://raw.githubusercontent.com/AndVlz/tinta-kindle-rss/main/rt.xml
 ```
 
 Texto y **una foto editorial reducida por noticia**:
 
 ```
-https://raw.githubusercontent.com/AndVlz/rt-kindle-rss/main/rt_imagenes.xml
+https://raw.githubusercontent.com/AndVlz/tinta-kindle-rss/main/rt_imagenes.xml
 ```
 
 También hay fuentes independientes por tema en `feeds/politica.xml`,

@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "repository": "AndVlz/rt-kindle-rss",
+  "repository": "AndVlz/tinta-kindle-rss",
   "branch": "main",
-  "public_base": "https://andvlz.github.io/rt-kindle-rss/",
+  "public_base": "https://andvlz.github.io/tinta-kindle-rss/",
   "combined": {"title": "Mis noticias · Todos", "limit": 100, "order": "recent"},
   "sources": [
     {

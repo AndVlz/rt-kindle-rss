@@ -16,8 +16,8 @@ from hub_rss import CONTENT, XML, clean_url, extract_page, generate, ordered_art
 
 
 def config():
-    return {"version": 1, "repository": "AndVlz/rt-kindle-rss", "branch": "main",
-            "public_base": "https://andvlz.github.io/rt-kindle-rss/",
+    return {"version": 1, "repository": "AndVlz/tinta-kindle-rss", "branch": "main",
+            "public_base": "https://andvlz.github.io/tinta-kindle-rss/",
             "combined": {"title": "Todos", "limit": 100, "order": "recent"}, "sources": [source()]}
 
 
@@ -114,7 +114,7 @@ class OriginalLanguageTests(unittest.TestCase):
     def test_editorial_photo_points_to_prepared_jpeg_only(self):
         record = article()
         record["image"] = "safe.jpg"
-        data = render_rss([record], "Example", "https://andvlz.github.io/rt-kindle-rss/")
+        data = render_rss([record], "Example", "https://andvlz.github.io/tinta-kindle-rss/")
         body = ET.fromstring(data).findtext(f"./channel/item/{{{CONTENT}}}encoded")
         self.assertEqual(body.count("<img"), 1)
         self.assertIn('/i/safe.jpg', body)
