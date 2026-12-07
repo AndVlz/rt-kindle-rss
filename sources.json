@@ -66,6 +66,35 @@
           "include": [],
           "exclude": [],
           "keywords": {}
+        },
+        {
+          "id": "planv",
+          "name": "Planv",
+          "enabled": true,
+          "urls": [
+            "https://planv.com.ec/"
+          ],
+          "link_selector": "",
+          "language": "auto",
+          "limit": 50,
+          "days": 7,
+          "images": true,
+          "mode": "only",
+          "order": "recent",
+          "weights": {
+            "politica": 3,
+            "ciencia": 2,
+            "latinoamerica": 2,
+            "internacional": 1,
+            "economia": 3,
+            "deportes": 0
+          },
+          "excluded_topics": [
+            "deportes"
+          ],
+          "include": [],
+          "exclude": [],
+          "keywords": {}
         }
       ],
       "combined": {
