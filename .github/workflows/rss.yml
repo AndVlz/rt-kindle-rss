@@ -8,7 +8,11 @@ on:
     branches: [main]
     paths:
       - actualizar_rss.py
+      - fuentes_rt.py
+      - imagenes_seguras.py
+      - config.json
       - test_actualizar_rss.py
+      - test_ampliacion.py
       - requirements.txt
       - .github/workflows/rss.yml
 
@@ -36,12 +40,14 @@ jobs:
       - name: Comprobar extracción y protección del feed
         run: python -m unittest -v
       - name: Descargar cuerpos completos de todas las entradas
+        if: github.event_name != 'push'
         run: python actualizar_rss.py
       - name: Guardar y subir noticias completas
+        if: github.event_name != 'push'
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
-          git add rt.xml rss_status.json
+          git add -A
           if ! git diff --staged --quiet; then
             git commit -m "Actualizar noticias completas de RT"
             git pull --rebase origin main

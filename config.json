@@ -1,0 +1,10 @@
+{
+  "discover_sources": true,
+  "topics": ["politica", "ciencia", "latinoamerica", "internacional", "economia"],
+  "images": true,
+  "max_new_articles": 150,
+  "time_budget_seconds": 720,
+  "retention_days": 7,
+  "items_per_output": 100,
+  "public_base": "https://raw.githubusercontent.com/AndVlz/rt-kindle-rss/main/"
+}
