@@ -247,6 +247,7 @@ def generar_rss(session=None, output=Path("rt.xml"), urls=None, retention_days=7
     deadline = time.monotonic() + int((options or {}).get("time_budget_seconds", 720))
     entries, feed_url = leer_feed(session, urls)
     original_count = len(entries)
+    current_feed_keys = {clave(urljoin(feed_url, entry.get("link", ""))) for entry in entries if entry.get("link")}
     discovery = {}
     queue_path = output.with_name("discovery_queue.json")
     if options and options.get("discover_sources"):
@@ -354,7 +355,7 @@ def generar_rss(session=None, output=Path("rt.xml"), urls=None, retention_days=7
     escribir_xml(output, visible, now)
     report = {
         "updated_at": now.isoformat(), "source": feed_url, "feed_entries": original_count,
-        "complete_in_current_feed": len(seen & articles.keys()),
+        "complete_in_current_feed": len(current_feed_keys & articles.keys()),
         "published_articles": len(articles), "pending": failed,
     }
     if options:

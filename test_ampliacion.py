@@ -200,6 +200,7 @@ class CoverageTests(unittest.TestCase):
             report = generar_rss(Session({source: second, links[1]: ARTICLE}), output, [source], delay=0, options=options)
             self.assertEqual(report["published_articles"], 2)
             self.assertEqual(report["queued"], 0)
+            self.assertEqual(report["complete_in_current_feed"], 1)
 
 
 if __name__ == "__main__":
