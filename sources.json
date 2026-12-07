@@ -36,6 +36,34 @@
       "include": [],
       "exclude": [],
       "keywords": {}
+    },
+    {
+      "id": "rt-deutsch",
+      "name": "RT Deutsch",
+      "enabled": true,
+      "urls": [
+        "https://de-rt.com/"
+      ],
+      "language": "de",
+      "limit": 50,
+      "days": 7,
+      "images": true,
+      "mode": "prioritize",
+      "order": "recent",
+      "weights": {
+        "politica": 4,
+        "ciencia": 4,
+        "latinoamerica": 1,
+        "internacional": 4,
+        "economia": 1,
+        "deportes": 0
+      },
+      "excluded_topics": [
+        "deportes"
+      ],
+      "include": [],
+      "exclude": [],
+      "keywords": {}
     }
   ]
 }
