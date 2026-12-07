@@ -13,7 +13,7 @@
       combined:{title:String(config.combined?.title || 'Mis noticias · Todos'),limit:Number(config.combined?.limit ?? 100),order:config.combined?.order || 'recent'},
       sources:(config.sources || []).map(source=>({
         id:String(source.id || ''),name:String(source.name || ''),enabled:source.enabled!==false,
-        kind:source.kind==='rt_cache' ? 'rt_cache' : 'web',urls:Array.isArray(source.urls)?source.urls.map(String):[],
+        urls:Array.isArray(source.urls)?source.urls.map(String):[],
         language:String(source.language || 'auto'),limit:Number(source.limit ?? 100),days:Number(source.days ?? 7),images:source.images!==false,
         mode:source.mode || 'prioritize',order:source.order || 'recent',
         weights:Object.fromEntries(Object.keys(TOPICS).map(topic=>[topic,Number(source.weights?.[topic] ?? 0)])),
@@ -45,9 +45,9 @@
     }
     return config;
   }
-  function defaultSource(name='') {return {id:slug(name),name,enabled:true,kind:'web',urls:[],language:'auto',limit:100,days:7,images:true,mode:'prioritize',order:'relevance',weights:{politica:3,ciencia:3,latinoamerica:2,internacional:3,economia:3,deportes:0},excluded_topics:['deportes'],include:[],exclude:[],keywords:{}};}
+  function defaultSource(name='') {return {id:slug(name),name,enabled:true,urls:[],language:'auto',limit:100,days:7,images:true,mode:'prioritize',order:'relevance',weights:{politica:3,ciencia:3,latinoamerica:2,internacional:3,economia:3,deportes:0},excluded_topics:['deportes'],include:[],exclude:[],keywords:{}};}
   function xml(value){return String(value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');}
-  function feedUrl(config,id){return new URL(id ? id+'.xml' : 'todos.xml',config.public_base.replace(/\/?$/,'/')).href;}
+  function feedUrl(config,id){return new URL(id ? 'f/'+id+'.xml' : 'todos.xml',config.public_base.replace(/\/?$/,'/')).href;}
   function opml(config){const entries=config.sources.filter(s=>s.enabled).map(s=>`    <outline text="${xml(s.name)}" title="${xml(s.name)}" type="rss" xmlUrl="${xml(feedUrl(config,s.id))}"/>`);entries.push(`    <outline text="Todos los medios" type="rss" xmlUrl="${xml(feedUrl(config))}"/>`);return '<?xml version="1.0" encoding="UTF-8"?>\n<opml version="2.0">\n  <head><title>Tinta RSS · Mis medios</title></head>\n  <body>\n'+entries.join('\n')+'\n  </body>\n</opml>\n';}
   function encode64(text){const bytes=new TextEncoder().encode(text);let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(binary);}
   function decode64(text){const binary=atob(text.replace(/\s/g,''));return new TextDecoder().decode(Uint8Array.from(binary,x=>x.charCodeAt(0)));}

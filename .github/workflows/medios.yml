@@ -7,19 +7,16 @@ on:
   pull_request:
     paths:
       - sources.json
-      - hub_rss.py
+      - '*.py'
       - web/**
       - test_hub_rss.py
       - test_panel.cjs
       - .github/workflows/medios.yml
-  workflow_run:
-    workflows: [Actualizar RSS de RT]
-    types: [completed]
   push:
     branches: [main, codex/tinta-rss]
     paths:
       - sources.json
-      - hub_rss.py
+      - '*.py'
       - web/**
       - test_hub_rss.py
       - test_panel.cjs
@@ -54,7 +51,7 @@ jobs:
           path: public/Tinta-RSS.html
   build:
     needs: verify
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -85,7 +82,7 @@ jobs:
         run: |
           git config user.name "GitHub Action"
           git config user.email "action@github.com"
-          git add -A public hub_data
+          git add -A hub_data
           if ! git diff --staged --quiet; then
             git commit -m "Actualizar Tinta RSS y sus medios"
             git pull --rebase origin main
