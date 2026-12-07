@@ -42,7 +42,7 @@
       "name": "RT Deutsch",
       "enabled": true,
       "urls": [
-        "https://de-rt.com/"
+        "https://de-rt.com/feeds/news/"
       ],
       "language": "de",
       "limit": 50,
