@@ -16,6 +16,7 @@
           "urls": [
             "https://actualidad-rt.com/feeds/all.rss"
           ],
+          "link_selector": "",
           "language": "es",
           "limit": 100,
           "days": 7,
@@ -40,10 +41,11 @@
         {
           "id": "rt-deutsch",
           "name": "RT Deutsch",
-          "enabled": true,
+          "enabled": false,
           "urls": [
             "https://de-rt.com/feeds/news/"
           ],
+          "link_selector": "",
           "language": "de",
           "limit": 50,
           "days": 7,
@@ -76,7 +78,37 @@
     {
       "id": "persona-2",
       "name": "Persona 2",
-      "sources": [],
+      "sources": [
+        {
+          "id": "rt-deutsch",
+          "name": "RT Deutsch",
+          "enabled": true,
+          "urls": [
+            "https://de-rt.com/feeds/news/"
+          ],
+          "link_selector": "",
+          "language": "auto",
+          "limit": 100,
+          "days": 7,
+          "images": true,
+          "mode": "only",
+          "order": "recent",
+          "weights": {
+            "politica": 4,
+            "ciencia": 4,
+            "latinoamerica": 0,
+            "internacional": 4,
+            "economia": 0,
+            "deportes": 0
+          },
+          "excluded_topics": [
+            "deportes"
+          ],
+          "include": [],
+          "exclude": [],
+          "keywords": {}
+        }
+      ],
       "combined": {
         "title": "Persona 2 · Todos",
         "limit": 100,
