@@ -1,6 +1,6 @@
 (function (root) {
   'use strict';
-  const REPOSITORY = 'AndVlz/rt-kindle-rss';
+  const REPOSITORY = 'AndVlz/tinta-kindle-rss';
   const TOPICS = {politica:'Política',ciencia:'Ciencia',latinoamerica:'Latinoamérica',internacional:'Internacional',economia:'Economía',deportes:'Deportes'};
   const clone = value => JSON.parse(JSON.stringify(value));
   const words = value => String(value || '').split(/[\n,]/).map(x => x.trim()).filter(Boolean);
@@ -9,7 +9,7 @@
   function canonical(config) {
     return {
       version:1,repository:REPOSITORY,branch:'main',
-      public_base:config.public_base || 'https://andvlz.github.io/rt-kindle-rss/',
+      public_base:config.public_base || 'https://andvlz.github.io/tinta-kindle-rss/',
       combined:{title:String(config.combined?.title || 'Mis noticias · Todos'),limit:Number(config.combined?.limit ?? 100),order:config.combined?.order || 'recent'},
       sources:(config.sources || []).map(source=>({
         id:String(source.id || ''),name:String(source.name || ''),enabled:source.enabled!==false,
