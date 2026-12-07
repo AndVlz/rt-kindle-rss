@@ -41,6 +41,9 @@ jobs:
       - run: python -m pip install -r requirements.txt
       - name: Probar extracción, idiomas y conservación de noticias
         run: python -m unittest -v
+      - name: Comprobar descubrimiento HTML en una portada publica
+        if: github.head_ref == 'codex/bibliotecas-personales'
+        run: python comprobar_portada.py
       - name: Probar configuración del panel
         run: node --test test_panel.cjs
       - name: Preparar programa de revisión sin consultar fuentes
