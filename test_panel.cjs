@@ -1,0 +1,11 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const C=require('./web/core.js');
+function config(){return {version:1,repository:C.REPOSITORY,branch:'main',public_base:'https://andvlz.github.io/rt-kindle-rss/',combined:{title:'Todos',limit:100,order:'recent'},sources:[{...C.defaultSource('English & 日本語'),id:'example',urls:['https://example.com/rss.xml']}]};}
+test('Unicode del formulario y la configuración no se traduce ni pierde',()=>{const value=config();value.sources[0].keywords=C.keywordMap('climate: 5\n日本: 4\nالعلم: 3');const output=C.validate(C.canonical(value));assert.equal(output.sources[0].name,'English & 日本語');assert.equal(output.sources[0].keywords['日本'],4);assert.deepEqual(JSON.parse(C.decode64(C.encode64(JSON.stringify(output)))),output);});
+test('OPML contiene todos los medios activos y el combinado, con XML escapado',()=>{const value=config();value.sources.push({...C.defaultSource('Inactivo'),id:'off',enabled:false,urls:['https://example.com/off']});const output=C.opml(value);assert.match(output,/English &amp; 日本語/);assert.match(output,/rt-kindle-rss\/example\.xml/);assert.match(output,/todos\.xml/);assert.doesNotMatch(output,/Inactivo/);});
+test('Identificadores no pueden escapar del directorio de feeds ni duplicarse',()=>{const value=config();value.sources[0].id='../bad';assert.throws(()=>C.validate(value));value.sources[0].id='example';value.sources.push({...value.sources[0]});assert.throws(()=>C.validate(value));});
+test('La exportación no contiene credenciales ni claves ajenas al esquema',()=>{const value=config();value.token='secret';value.sources[0].token='secret';assert.doesNotMatch(JSON.stringify(C.canonical(value)),/secret|token/);});
+test('Se aceptan más artículos y otros idiomas con parámetros dentro de límites',()=>{const value=config();value.sources[0].limit=400;value.sources[0].language='zh-Hant';assert.equal(C.validate(value).sources[0].limit,400);value.sources[0].limit=501;assert.throws(()=>C.validate(value));});
+test('Una importación no puede cambiar el repositorio de destino',()=>{const value=config();value.repository='someone/else';assert.throws(()=>C.validate(value));});
+test('Los pesos personalizados rechazan valores fuera del rango',()=>{assert.throws(()=>C.keywordMap('topic: 20'));assert.deepEqual(C.keywordMap('quantum computing'),{'quantum computing':3});});
