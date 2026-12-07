@@ -16,7 +16,7 @@ on:
     workflows: [Actualizar RSS de RT]
     types: [completed]
   push:
-    branches: [main]
+    branches: [main, codex/tinta-rss]
     paths:
       - sources.json
       - hub_rss.py
@@ -48,7 +48,7 @@ jobs:
         run: node --test test_panel.cjs
   build:
     needs: verify
-    if: github.event_name != 'pull_request' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
