@@ -410,7 +410,7 @@ def update_source(source, repository, cache_dir, image_dir, session, deadline, f
                       "updated_at": now.isoformat()}
 
 
-def generate(config, repository=Path("."), output=Path("public"), fetch_new=True, session=None):
+def generate(config, repository=Path("."), output=Path("public"), fetch_new=True, session=None, preview=False):
     validate_config(config)
     repository, output = Path(repository), Path(output)
     output.mkdir(parents=True, exist_ok=True)
@@ -475,7 +475,7 @@ def generate(config, repository=Path("."), output=Path("public"), fetch_new=True
                 old.unlink()
     if (repository / "web").is_dir():
         shutil.copytree(repository / "web", output, dirs_exist_ok=True)
-        boot = {"config": config, "status": read_json(output / "status.json", {})}
+        boot = {"config": config, "status": read_json(output / "status.json", {}), "preview": preview}
         serialized = json.dumps(boot, ensure_ascii=False).replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
         bootstrap = "window.TINTA_BOOTSTRAP=" + serialized + ";\n"
         (output / "bootstrap.js").write_text(bootstrap, encoding="utf-8")
@@ -493,6 +493,7 @@ def generate(config, repository=Path("."), output=Path("public"), fetch_new=True
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--cached-only", action="store_true", help="Compilar el panel y los feeds existentes sin consultar páginas externas")
+    parser.add_argument("--preview", action="store_true", help="Generar una vista previa que no publique cambios desde el panel")
     arguments = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
-    generate(read_json(Path("sources.json"), {}), fetch_new=not arguments.cached_only)
+    generate(read_json(Path("sources.json"), {}), fetch_new=not arguments.cached_only, preview=arguments.preview)

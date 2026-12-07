@@ -46,6 +46,12 @@ jobs:
         run: python -m unittest -v
       - name: Probar configuración del panel
         run: node --test test_panel.cjs
+      - name: Preparar programa de revisión sin consultar fuentes
+        run: python hub_rss.py --cached-only --preview
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tinta-RSS-vista-previa
+          path: public/Tinta-RSS.html
   build:
     needs: verify
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')

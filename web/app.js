@@ -80,4 +80,5 @@
   window.addEventListener('pagehide',()=>{token='';});
   render();switchTab(['sources','links','activity'].includes(location.hash.slice(1))?location.hash.slice(1):'sources');
   if(dirty)notice('Hay un borrador guardado en este navegador. Todavía no se ha publicado.','warn');
+  if(window.TINTA_BOOTSTRAP.preview){for(const id of ['connect','publish','run-now','refresh-status'])$(id).disabled=true;notice('Vista previa: puedes probar los formularios y exportar tu configuración. La publicación y los enlaces cortos se habilitarán al aprobar la incorporación del programa.','warn');}
 })();
