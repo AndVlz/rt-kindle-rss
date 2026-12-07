@@ -518,6 +518,13 @@ def generate(config, repository=Path("."), output=Path("public"), fetch_new=True
             code = bootstrap if name == "bootstrap.js" else (repository / "web" / name).read_text(encoding="utf-8")
             standalone = standalone.replace(f'<script src="{name}"></script>', "<script>" + code.replace("</script", "<\\/script") + "</script>")
         (output / "Tinta-RSS.html").write_text(standalone, encoding="utf-8")
+        # Una pestaña con scripts antiguos puede seguir mostrando enlaces retirados.
+        # Cambiar la versión de cada recurso al cambiar su contenido evita esa mezcla.
+        index = (repository / "web/index.html").read_text(encoding="utf-8")
+        for name in ("style.css", "bootstrap.js", "core.js", "app.js"):
+            version = hashlib.sha256((output / name).read_bytes()).hexdigest()[:12]
+            index = index.replace('"' + name + '"', '"' + name + '?v=' + version + '"')
+        (output / "index.html").write_text(index, encoding="utf-8")
     (output / ".nojekyll").touch()
     return reports
 

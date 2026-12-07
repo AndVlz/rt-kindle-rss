@@ -122,6 +122,23 @@ class OriginalLanguageTests(unittest.TestCase):
 
 
 class CollectionTests(unittest.TestCase):
+    def test_published_panel_versions_assets_and_portable_program_stays_self_contained(self):
+        import hashlib
+        import shutil
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            shutil.copytree(Path(__file__).parent / 'web', root / 'web')
+            value = config()
+            value['sources'] = []
+            generate(value, root, root/'public', fetch_new=False)
+            index = (root/'public/index.html').read_text(encoding='utf-8')
+            portable = (root/'public/Tinta-RSS.html').read_text(encoding='utf-8')
+            for name in ('style.css', 'bootstrap.js', 'core.js', 'app.js'):
+                version = hashlib.sha256((root/'public'/name).read_bytes()).hexdigest()[:12]
+                self.assertIn('"' + name + '?v=' + version + '"', index)
+                self.assertNotIn('src="' + name, portable)
+            self.assertNotIn('href="style.css', portable)
+
     def test_discover_rss_only_from_real_alternate_link(self):
         homepage = b'<html><head><link rel="alternate" type="application/rss+xml" href="/feed.xml"></head></html>'
         rss = b'<rss><channel><title>Example</title><item><title>Original English</title><link>https://example.org/story</link></item></channel></rss>'
