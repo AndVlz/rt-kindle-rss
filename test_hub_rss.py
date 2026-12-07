@@ -145,7 +145,6 @@ class CollectionTests(unittest.TestCase):
 
     def test_combined_deduplicates_and_uses_enabled_sources_only(self):
         value = config()
-        value["sources"][0]["kind"] = "rt_cache"
         second = copy.deepcopy(value["sources"][0])
         second.update({"id": "second", "name": "Otro medio"})
         disabled = copy.deepcopy(second)
@@ -154,7 +153,9 @@ class CollectionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             repository = Path(directory)
             record = article("Scientific research", "en")
-            (repository / "article_archive.json").write_text(json.dumps([record]), encoding="utf-8")
+            (repository / "hub_data").mkdir()
+            for sid in ("example", "second"):
+                (repository / "hub_data" / (sid + ".json")).write_text(json.dumps([record]), encoding="utf-8")
             generate(value, repository, repository / "public", fetch_new=False)
             self.assertEqual(len(ET.parse(repository / "public/todos.xml").findall("./channel/item")), 1)
             self.assertTrue((repository / "public/f/example.xml").exists())

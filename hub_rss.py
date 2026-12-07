@@ -1,7 +1,7 @@
 """RSS multifuente: conservar idioma original y publicar feeds para QuickRSS.
 
-No usa traducción ni transcripción. RT se importa de la colección existente;
-el recolector de RT sigue funcionando por separado sin modificar sus reglas.
+No usa traducción ni transcripción. Todas las fuentes usan el mismo flujo;
+las reglas específicas de una web se seleccionan por su URL.
 """
 
 import argparse
@@ -14,6 +14,7 @@ import shutil
 import socket
 import time
 import unicodedata
+from types import SimpleNamespace
 from datetime import datetime, timedelta, timezone
 from email.utils import format_datetime, parsedate_to_datetime
 from html import escape
@@ -29,6 +30,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 from imagenes_seguras import foto_editorial, guardar_foto
+from extractores import cuerpo_especifico, descubrir_fuente, etiquetas_editoriales, entrada_editorial, normalizar_fuente
 
 LOG = logging.getLogger(__name__)
 CONTENT = "http://purl.org/rss/1.0/modules/content/"
@@ -98,8 +100,6 @@ def validate_config(config):
         ids.add(sid)
         if not source.get("name") or len(source["name"]) > 150:
             raise ValueError("El medio necesita un nombre de hasta 150 caracteres")
-        if source.get("kind", "web") not in {"web", "rt_cache"}:
-            raise ValueError("Tipo de fuente no válido")
         if not 1 <= int(source.get("limit", 100)) <= 500 or not 1 <= int(source.get("days", 7)) <= 30:
             raise ValueError("Cantidad válida: 1–500 artículos; antigüedad: 1–30 días")
         if source.get("mode", "prioritize") not in {"prioritize", "only"} or source.get("order", "recent") not in {"recent", "relevance"}:
@@ -209,6 +209,7 @@ def parse_date(value, default=None):
 
 
 def parse_source(session, url):
+    url = normalizar_fuente(url)
     data, resolved = fetch(session, url)
     parsed = feedparser.parse(data)
     if parsed.entries:
@@ -232,15 +233,18 @@ def language_tag(value):
 def extract_page(data, url, fallback_language=""):
     # Pasar bytes conserva el charset declarado por HTML; nunca traducir.
     soup = BeautifulSoup(data, "html.parser")
+    specific = cuerpo_especifico(str(soup), url)
     for tag in soup.select("script, style, iframe, form, aside, nav, .advertisement, [data-ad]"):
         tag.decompose()
-    text = trafilatura.extract(str(soup), url=url, include_comments=False, include_tables=True,
-                               include_links=False, favor_recall=True)
-    if not text or not text.strip():
-        raise ValueError("No se pudo extraer el cuerpo escrito; no se sustituye por un resumen")
+    text = None
+    if specific is None:
+        text = trafilatura.extract(str(soup), url=url, include_comments=False, include_tables=True,
+                                   include_links=False, favor_recall=True)
+        if not text or not text.strip():
+            raise ValueError("No se pudo extraer el cuerpo escrito; no se sustituye por un resumen")
     html_tag = soup.find("html")
     lang = language_tag(html_tag.get("lang", "") if html_tag else "") or fallback_language
-    content = "\n".join(f'<p dir="auto">{escape(line.strip())}</p>' for line in text.splitlines() if line.strip())
+    content = specific if specific is not None else "\n".join(f'<p dir="auto">{escape(line.strip())}</p>' for line in text.splitlines() if line.strip())
     title_tag = soup.select_one("meta[property='og:title']")
     date_tag = soup.select_one("meta[property='article:published_time']")
     return {"content": content, "language": lang,
@@ -324,25 +328,17 @@ def update_source(source, repository, cache_dir, image_dir, session, deadline, f
     now = datetime.now(timezone.utc)
     cached = read_json(cache_dir / (source["id"] + ".json"), [])
     articles = {clean_url(article["link"]): article for article in cached}
-    errors = []
+    queue_path = cache_dir / (source["id"] + ".queue.json")
+    candidates = []
+    errors, warnings, discovered_sources = [], [], []
     feed_count = 0
     added = 0
-    if source.get("kind") == "rt_cache":
-        # Reutilizar los textos y fotos ya procesados; no cambiar RT ni videos.
-        rt = read_json(repository / "article_archive.json", [])
-        for article in rt:
-            record = dict(article)
-            record["language"] = "es"
-            record["feed_url"] = source["urls"][0]
-            record["tags"] = record.get("topics", [])
-            if record.get("image") and (repository / "images" / record["image"]).is_file():
-                image_dir.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(repository / "images" / record["image"], image_dir / record["image"])
-            else:
-                record.pop("image", None)
-            articles[clean_url(record["link"])] = record
-        feed_count = len(rt)
-    elif fetch_new:
+    batch_size = 150
+    if fetch_new:
+        def discovery_fetch(current_session, url):
+            data, resolved = fetch(current_session, url)
+            return SimpleNamespace(content=data, text=str(BeautifulSoup(data, "html.parser")), url=resolved)
+
         for url in source["urls"]:
             if time.monotonic() >= deadline:
                 errors.append("Se agotó el tiempo de esta ejecución; se conservan las notas anteriores")
@@ -351,63 +347,97 @@ def update_source(source, repository, cache_dir, image_dir, session, deadline, f
                 parsed, feed_url = parse_source(session, url)
                 feed_count += len(parsed.entries)
                 feed_language = language_tag(parsed.feed.get("language", ""))
-                for entry in parsed.entries:
-                    if time.monotonic() >= deadline or added >= 100:
-                        break
-                    link = urljoin(feed_url, entry.get("link", "")) if entry.get("link") else ""
-                    if not link:
+                expanded, discovery = descubrir_fuente(session, parsed.entries, feed_url, discovery_fetch, int(source.get("days", 7)))
+                discovered_sources.extend(discovery.get("sources", []))
+                warnings.extend(discovery.get("source_warnings", []))
+                for entry in expanded:
+                    if not entry.get("link"):
                         continue
-                    key = clean_url(link)
-                    if key in articles:
-                        continue
-                    record = {"link": link, "title": entry.get("title", link), "feed_url": feed_url,
-                              "date": entry.get("published", entry.get("updated", "")),
-                              "summary": BeautifulSoup(entry.get("summary", ""), "html.parser").get_text(" ", strip=True)[:1500],
-                              "tags": [tag.get("term", "") for tag in entry.get("tags", [])]}
-                    if score_article(record, source) is None:
-                        continue
-                    try:
-                        data, resolved = fetch(session, link)
-                        extracted = extract_page(data, resolved, feed_language)
-                        record["content"] = extracted["content"]
-                        record["language"] = extracted["language"] or ("" if source.get("language") == "auto" else source.get("language", ""))
-                        record["photo"] = extracted["photo"]
-                        # El idioma configurado solo etiqueta cuando falta metadato;
-                        # nunca filtra ni convierte el idioma real del artículo.
-                        record["title"] = extracted["page_title"] or record["title"]
-                        record["date"] = format_datetime(parse_date(record["date"], parse_date(extracted["page_date"], now)))
-                        if source.get("images") and extracted["photo"]:
-                            try:
-                                public_url(extracted["photo"])
-                                record["image"] = guardar_foto(ImageSession(session), extracted["photo"], image_dir)
-                            except (requests.RequestException, ValueError, OSError) as exc:
-                                errors.append(f'Foto de {link}: {str(exc)[:140]}')
-                        articles[key] = record
-                        added += 1
-                    except (requests.RequestException, ValueError, OSError) as exc:
-                        errors.append(f'{link}: {str(exc)[:200]}')
+                    record = {
+                        "link": urljoin(feed_url, entry["link"]),
+                        "title": entry.get("title", entry["link"]),
+                        "feed_url": feed_url,
+                        "date": entry.get("published", entry.get("updated", "")),
+                        "summary": BeautifulSoup(entry.get("summary", ""), "html.parser").get_text(" ", strip=True)[:1500],
+                        "tags": [tag.get("term", "") for tag in entry.get("tags", [])],
+                        "source_label": entry.get("source_label", ""),
+                        "feed_language": feed_language,
+                    }
+                    candidates.append(record)
             except (requests.RequestException, ValueError, OSError) as exc:
                 errors.append(f'{url}: {str(exc)[:200]}')
+        candidates.extend(read_json(queue_path, []))
+    seen = set()
+    pending = []
+    image_attempted = set()
+    for record in candidates:
+        key = clean_url(record["link"])
+        if key in seen:
+            continue
+        seen.add(key)
+        editorial_entry = {"link": record["link"], "title": record["title"],
+                           "tags": [{"term": tag} for tag in record.get("tags", [])],
+                           "source_label": record.get("source_label", "")}
+        if not entrada_editorial(editorial_entry):
+            continue
+        record["tags"] = sorted(set(record.get("tags", [])) | set(etiquetas_editoriales(editorial_entry)))
+        if score_article(record, source) is None:
+            continue
+        published = parse_date(record.get("date"))
+        if published and published < now - timedelta(days=int(source.get("days", 7))):
+            continue
+        if key in articles:
+            continue
+        if time.monotonic() >= deadline or added >= batch_size:
+            pending.append(record)
+            continue
+        try:
+            data, resolved = fetch(session, record["link"])
+            extracted = extract_page(data, resolved, record.get("feed_language", ""))
+            published = parse_date(record.get("date"), parse_date(extracted["page_date"], now))
+            if published < now - timedelta(days=int(source.get("days", 7))):
+                continue
+            record["content"] = extracted["content"]
+            record["language"] = extracted["language"] or ("" if source.get("language") == "auto" else source.get("language", ""))
+            record["photo"] = extracted["photo"]
+            record["title"] = extracted["page_title"] or record["title"]
+            record["date"] = format_datetime(published)
+            if source.get("images") and extracted["photo"]:
+                image_attempted.add(key)
+                try:
+                    record["image"] = guardar_foto(ImageSession(session), extracted["photo"], image_dir)
+                except (requests.RequestException, ValueError, OSError) as exc:
+                    warnings.append({"url": record["link"], "error": f'Foto: {str(exc)[:140]}'})
+            articles[key] = record
+            added += 1
+        except (requests.RequestException, ValueError, OSError) as exc:
+            errors.append(f'{record["link"]}: {str(exc)[:200]}')
+            pending.append(record)
     retained = [record for record in articles.values() if parse_date(record.get("date"), now) >= now - timedelta(days=int(source.get("days", 7)))]
-    if source.get("images") and fetch_new and source.get("kind") != "rt_cache":
+    if source.get("images") and fetch_new:
         for record in retained:
             if time.monotonic() >= deadline:
                 break
-            if record.get("photo") and not record.get("image"):
+            if record.get("photo") and not record.get("image") and clean_url(record["link"]) not in image_attempted:
                 try:
-                    public_url(record["photo"])
                     record["image"] = guardar_foto(ImageSession(session), record["photo"], image_dir)
                 except (requests.RequestException, ValueError, OSError) as exc:
-                    errors.append(f'Foto de {record["link"]}: {str(exc)[:140]}')
+                    warnings.append({"url": record["link"], "error": f'Foto: {str(exc)[:140]}'})
     write_json(cache_dir / (source["id"] + ".json"), retained)
+    if fetch_new:
+        write_json(queue_path, pending)
     selected = ordered_articles(retained, source, now)[:int(source.get("limit", 100))]
     if not source.get("images"):
         selected = [{key: value for key, value in record.items() if key != "image"} for record in selected]
     return selected, {"id": source["id"], "name": source["name"], "feed_entries": feed_count,
                       "available": len(retained), "published": len(selected), "new": added,
                       "images": sum(bool(record.get("image")) for record in selected), "errors": errors,
+                      "queued": len(pending) if fetch_new else len(read_json(queue_path, [])),
+                      "source_warnings": warnings, "discovered_sources": sorted(set(discovered_sources)),
                       "state": "warning" if errors else ("ready" if selected else "empty"),
                       "updated_at": now.isoformat()}
+
+
 
 
 def generate(config, repository=Path("."), output=Path("public"), fetch_new=True, session=None, preview=False):
@@ -436,8 +466,7 @@ def generate(config, repository=Path("."), output=Path("public"), fetch_new=True
                 combined[key] = article
         (feed_dir / (source["id"] + ".xml")).write_bytes(render_rss(articles, source["name"], base,
               images=source.get("images", True), language="" if source.get("language", "auto") == "auto" else source.get("language", "")))
-        shutil.copy2(feed_dir / (source["id"] + ".xml"), output / (source["id"] + ".xml"))
-        report["url"] = urljoin(base, source["id"] + ".xml")
+        report["url"] = urljoin(base, "f/" + source["id"] + ".xml")
         reports.append(report)
         ET.SubElement(opml_body, "outline", {"text": source["name"], "title": source["name"], "type": "rss", "xmlUrl": report["url"]})
     combined_settings = config.get("combined", {})
@@ -452,12 +481,15 @@ def generate(config, repository=Path("."), output=Path("public"), fetch_new=True
     ET.SubElement(opml_body, "outline", {"text": "Todos los medios", "type": "rss", "xmlUrl": urljoin(base, "todos.xml")})
     ET.indent(opml)
     (output / "feeds.opml").write_bytes(ET.tostring(opml, encoding="utf-8", xml_declaration=True))
-    write_json(output / "sources.json", config)
     write_json(output / "status.json", {"updated_at": now.isoformat(), "sources": reports,
                   "combined": {"published": len(all_articles), "url": urljoin(base, "todos.xml")},
                   "network_updated": fetch_new})
     # Retirar solamente feeds/fotos generados por este programa que ya no se usan.
     active_ids = {source["id"] for source in active}
+    for sid in active_ids:
+        alias = output / (sid + ".xml")
+        if alias.exists():
+            alias.unlink()
     for old in feed_dir.glob("*.xml"):
         if old.stem not in active_ids:
             alias = output / old.name
