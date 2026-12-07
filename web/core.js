@@ -74,6 +74,14 @@
     const profile=config.profiles.find(x=>x.id===id);if(!profile)throw Error('La biblioteca seleccionada no existe.');
     return {version:1,repository:config.repository,branch:config.branch,public_base:new URL('p/'+id+'/',config.public_base.replace(/\/?$/,'/')).href,sources:profile.sources,combined:profile.combined};
   }
+  function restoreDraft(published,draft,id){
+    if(draft.version===2)return validate(canonical(draft));
+    const result=withProfiles(published),old=validate(canonical(draft));
+    const target=result.profiles.find(x=>x.id===(id||result.default_profile));
+    if(!target)throw Error('La biblioteca del borrador no existe.');
+    target.sources=old.sources;target.combined=old.combined;
+    return validate(result);
+  }
   function mergeProfiles(base,local,remote){
     base=withProfiles(base);local=withProfiles(local);remote=withProfiles(remote);
     const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b),result=clone(remote);
@@ -96,7 +104,7 @@
   function opml(config){const entries=config.sources.filter(s=>s.enabled).map(s=>`    <outline text="${xml(s.name)}" title="${xml(s.name)}" type="rss" xmlUrl="${xml(feedUrl(config,s.id))}"/>`);entries.push(`    <outline text="Todos los medios" type="rss" xmlUrl="${xml(feedUrl(config))}"/>`);return '<?xml version="1.0" encoding="UTF-8"?>\n<opml version="2.0">\n  <head><title>Tinta RSS · Mis medios</title></head>\n  <body>\n'+entries.join('\n')+'\n  </body>\n</opml>\n';}
   function encode64(text){const bytes=new TextEncoder().encode(text);let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(binary);}
   function decode64(text){const binary=atob(text.replace(/\s/g,''));return new TextDecoder().decode(Uint8Array.from(binary,x=>x.charCodeAt(0)));}
-  const api={withProfiles,profileConfig,mergeProfiles,REPOSITORY,TOPICS,clone,words,slug,keywordMap,canonical,validate,defaultSource,feedUrl,opml,encode64,decode64};
+  const api={restoreDraft,withProfiles,profileConfig,mergeProfiles,REPOSITORY,TOPICS,clone,words,slug,keywordMap,canonical,validate,defaultSource,feedUrl,opml,encode64,decode64};
   root.TintaCore=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
