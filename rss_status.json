@@ -1,9 +1,9 @@
 {
-  "updated_at": "2026-12-07T19:10:23.498589+00:00",
+  "updated_at": "2026-12-07T20:00:23.637504+00:00",
   "source": "https://actualidad-rt.com/feeds/all.rss",
   "feed_entries": 10,
-  "complete_in_current_feed": 7,
-  "published_articles": 154,
+  "complete_in_current_feed": 8,
+  "published_articles": 300,
   "pending": [],
   "sources": [
     "https://actualidad-rt.com/",
@@ -19,11 +19,11 @@
       "error": "404 Client Error: Not Found for url: https://actualidad-rt.com/feeds"
     }
   ],
-  "discovered_unique": 911,
-  "excluded_by_topics": 337,
-  "queued": 424,
+  "discovered_unique": 904,
+  "excluded_by_topics": 332,
+  "queued": 278,
   "visible_in_main_feed": 100,
-  "images_ready": 150,
+  "images_ready": 296,
   "image_failures": [],
   "topics": [
     "politica",
